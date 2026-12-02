@@ -1,0 +1,41 @@
+name: Build Korean pronunciation audio
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/build-audio.yml', 'tools/build_audio.py', 'index.html']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: korean-study-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install local Korean speech model SDK
+        run: python -m pip install supertonic
+      - name: Build site and speech files
+        run: python tools/build_audio.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy site
+        id: deployment
+        uses: actions/deploy-pages@v4
